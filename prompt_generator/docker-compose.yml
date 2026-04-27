@@ -1,0 +1,25 @@
+
+
+
+services:
+  watercomment1:
+    build: .
+    command: ["/opt/conda/envs/conda_env/bin/python", "/base/watercomment/main.py"]
+    image: registry.cn-shenzhen.aliyuncs.com/aiiin/watercomment:2.0.3
+    container_name: watercomment-1
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=0
+      - PYTHONUNBUFFERED=1
+      - TZ=Asia/Shanghai
+      - IMGGEN_PORT=17100
+      - HOST=${HOST:-0.0.0.0}
+      - PORT=17100
+    ports:
+      - "17101:17100"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              device_ids: ["2"]

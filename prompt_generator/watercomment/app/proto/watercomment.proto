@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package com.aiiiin.aichord.gate.grpc;
+
+import "google/protobuf/timestamp.proto";
+
+
+service watercommentService {
+    rpc watercommentService (Request) returns (Response);
+}
+
+message Request {
+
+    string modelName = 1;  // 保持原字段名不变
+    string reqData = 2;   // 请求中携带的数据内容
+}
+
+message Response {
+    string resCode = 1;   // 响应的状态码，表示请求处理的结果状态
+    string resMsg = 2;    // 响应的详细信息或错误消息
+    string data = 3;      // 响应中携带的实际数据
+    google.protobuf.Timestamp timestamp = 4; // 响应生成的时间戳，使用 google.protobuf.Timestamp 类型
+}

@@ -1,0 +1,116 @@
+# 使用最新的 Miniconda 基础镜像
+FROM continuumio/miniconda3:latest AS base
+
+
+# 2. 权重层（只包含权重）
+# FROM scratch AS weights
+# COPY ./weight/ /base/weight/
+
+# 3. 环境层（只包含虚拟环境）
+# FROM scratch AS env
+# COPY ./envs/prompt-generator-env /base/conda_env
+
+
+# 4. 依赖层
+FROM base AS dependencies
+
+# 设置时区
+ENV TZ=Asia/Shanghai
+
+# 设置工作目录
+WORKDIR /base
+
+# COPY --from=env /base/conda_env /opt/conda/envs/conda_env
+# COPY --from=weights /base/weight/CogVideoX-5b-I2V  /base/I2V_cogvideo/resources/CogVideoX-5b-I2V 
+
+
+# 修复 Debian GPG 密钥问题
+RUN echo 'Acquire::AllowInsecureRepositories "true";' > /etc/apt/apt.conf.d/allow-insecure && \
+    apt-get update -o Acquire::AllowInsecureRepositories=true && \
+    apt-get install -y --allow-unauthenticated gnupg ca-certificates && \
+    apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0E98404D386FA1D9 648ACFD622F3D138 605C66F00D6C9793 DCC9EFBF77E11517 && \
+    rm -f /etc/apt/apt.conf.d/allow-insecure && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+
+# 在安装依赖之前升级 GLIBC
+RUN apt-get update && apt-get install -y \
+    libc6 \
+    libc6-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# 安装依赖
+RUN apt-get update && \
+    apt-get install -y \
+    gnupg \
+    build-essential \
+    coreutils \
+    libfreetype6-dev \
+    libgnutls28-dev \
+    wget \
+    git \
+    python3 \
+    python3-pip \
+    libgl1-mesa-dev \
+    libboost-all-dev \
+    libglib2.0-0 \
+    cmake && \
+    rm -rf /var/lib/apt/lists/*
+
+
+
+# 更新软件包索引并安装其他系统依赖
+RUN apt-get update && apt-get install -y \
+    supervisor \
+    python3 \
+    python3-pip \
+    python3-venv \
+    git \
+    libgl1-mesa-dev \
+    libglib2.0-0 \
+    cmake \
+    libboost-all-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+
+
+# 创建日志目录
+# 设置环境变量
+ENV HF_ENDPOINT=https://hf-mirror.com
+ENV CUDA_HOME=/usr/local/cuda
+ENV PATH=$CUDA_HOME/bin:$PATH
+# 创建日志目录
+RUN mkdir -p /var/log/aiiiin/supervisord /var/log/runlog/supervisor /var/log/aiiiin
+
+# 初始化 conda
+RUN conda init bash
+
+
+
+FROM dependencies AS app
+
+# 复制 supervisord 配置文件
+COPY ./supervisord.conf /base/supervisord.conf
+
+RUN mkdir -p /var/log/allin
+RUN mkdir -p /var/log/allin/supervisord
+RUN mkdir -p /var/log/allin/runlog/supervisor
+RUN mkdir -p /var/log/allin/app/logs
+# 赋予权限
+RUN chmod 777 /var/log/allin
+RUN chmod 777 /var/log/allin/supervisord
+RUN chmod 777 /var/log/allin/runlog/supervisor
+RUN chmod 777 /var/log/allin/app/logs
+
+
+
+# 复制环境和项目文件到容器中
+COPY ./env/watercomment/ /opt/conda/envs/conda_env
+COPY ./watercomment/ /base/watercomment
+COPY ./run.sh /base/run.sh
+RUN chmod +x /base/run.sh
+RUN chmod +x /base/supervisord.conf
+
+CMD ["supervisord", "-c", "/base/supervisord.conf"]
+# 启动 supervisord
+# CMD ["/usr/bin/supervisord"]

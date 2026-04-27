@@ -1,0 +1,21 @@
+# Watercomment服务依赖
+grpcio
+grpcio-tools
+protobuf
+
+# Katna视频处理依赖
+psutil
+opencv-contrib-python>=4.5.0
+numpy>=1.19.0
+scipy>=1.7.0
+scikit-learn>=1.0.0
+scikit-image>=0.18.0
+imageio-ffmpeg>=0.4.0
+ffmpy>=0.2.0
+
+# 其他工具
+requests
+pillow
+
+# 视频处理
+moviepy
